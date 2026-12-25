@@ -128,17 +128,16 @@ export class Simulator {
   }
 
   next() {
+    if (this.frameId) this.advance(); // moves only after the agent has consumed the last frame
     if (this.sortie >= SORTIES.length) return null;
     const telemetry = {
       x: +this.pos[0].toFixed(1), y: +this.pos[1].toFixed(1), alt: ALT, heading: Math.round(this.heading),
       gimbalPitch: -75, battery: Math.round(this.battery), sortie: this.sortie + 1,
     };
     const frame = { id: ++this.frameId, t: this.t, telemetry, caption: describe(this.actors, this.t, telemetry, this.noise, this.r) };
-    this.advance();
     return frame;
   }
 
-  // Called after the agent has consumed the frame, so steering uses fresh state.
   advance() {
     const elapsed = this.t - SORTIES[this.sortie];
     const returning = elapsed > SORTIE_LEN - 25;
@@ -154,7 +153,7 @@ export class Simulator {
       this.hover = 0;
       this.leg++;
     }
-    this.battery -= 0.68;
+    this.battery -= 0.55;
     this.t += FRAME_DT;
     if (this.t > SORTIES[this.sortie] + SORTIE_LEN) {
       this.sortie++;
