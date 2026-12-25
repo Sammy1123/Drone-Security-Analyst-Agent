@@ -47,13 +47,15 @@ export class Agent {
     const events = [];
     for (const m of matches) this.logMatch(m, frame, events);
     for (const e of departed) {
-      events.push(this.note(frame, e, 'left', `${cap(e.label)} no longer at ${this.zoneName(e.zone)}: last seen ${clock(e.lastSeen)}, spot confirmed empty ${clock(t)}.`));
+      events.push(this.note(frame, e, 'left', `${cap(e.label)} no longer at ${this.zoneName(e.zone)}: last seen ${this.clock(e.lastSeen)}, spot confirmed empty ${this.clock(t)}.`));
     }
     const alerts = [...this.judge(frame, matches), ...this.judgeTelemetry(frame)];
     const result = { frame, detections, matches, views, departed, merged, events, alerts };
     this.store?.record(result);
     return result;
   }
+
+  clock = (t) => clock(t, this.site.showSeconds);
 
   zoneName = (id) => zoneById(this.site, id).name;
 
@@ -64,7 +66,7 @@ export class Agent {
   }
 
   logMatch({ entity: e, isNew, newVisit, zoneChanged, det }, frame, events) {
-    const at = `${this.zoneName(det.zone)}, ${clock(frame.t)}`;
+    const at = `${this.zoneName(det.zone)}, ${this.clock(frame.t)}`;
     const doing = det.action ? ` (${det.action})` : '';
     if (isNew) events.push(this.note(frame, e, 'spotted', `${cap(e.label)} spotted at ${at}${doing}.`));
     else if (newVisit) events.push(this.note(frame, e, 'returned', `${cap(e.label)} returned, visit ${e.visits.length} today: ${at}${doing}.`));
@@ -109,7 +111,7 @@ export class Agent {
     const alert = {
       id: this.alerts.length + 1, rule: rule.id, severity, t: frame.t, lastT: frame.t, frameId: frame.id,
       entityId: e?.id ?? null, zone: zone?.id ?? null, title: hit.title,
-      text: `${hit.title}, ${clock(frame.t)}.`, reason: hit.reason + this.context(rule, e, frame.t), recommend: hit.recommend, evidence: [frame.id],
+      text: `${hit.title}, ${this.clock(frame.t)}.`, reason: hit.reason + this.context(rule, e, frame.t), recommend: hit.recommend, evidence: [frame.id],
     };
     this.open.set(key, alert);
     this.alerts.push(alert);

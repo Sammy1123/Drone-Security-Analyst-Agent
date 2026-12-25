@@ -85,10 +85,13 @@ export class Analyst {
 
   summary() {
     const es = this.entities();
-    const vehicles = [...es.filter((e) => VEHICLES.has(e.cls))].map((e) => (e.visits.length > 1 ? `${e.label} (${e.visits.length} visits)` : e.label));
+    const vehicles = [...es.filter((e) => VEHICLES.has(e.cls))].map((e) => `a ${e.label}${e.visits.length > 1 ? ` (${e.visits.length} visits)` : ''}`);
     const worst = [...this.agent.alerts].sort((a, b) => ['critical', 'high', 'medium'].indexOf(a.severity) - ['critical', 'high', 'medium'].indexOf(b.severity) || a.t - b.t).slice(0, 4).sort((a, b) => a.t - b.t);
     const [span] = this.store.all('SELECT min(t) a, max(t) b, count(*) n FROM frames');
-    return `Between ${clock(span.a)} and ${clock(span.b)} the drone analysed ${span.n} frames and saw ${vehicles.length ? list(vehicles) : 'no vehicles'}`
+    const short = span.b - span.a < 300;
+    const people = es.filter((e) => e.cls === 'person').length;
+    const seen = [...vehicles, ...(people ? [people === 1 ? 'one person' : `${people} tracks of people`] : [])];
+    return `Between ${clock(span.a, short)} and ${clock(span.b, short)} the drone analysed ${span.n} frames and saw ${seen.length ? list(seen) : 'no people or vehicles'}`
       + (worst.length ? `, and raised ${plural(this.agent.alerts.length, 'alert')}, most seriously ${list(worst.map((a) => `${a.title.toLowerCase()} at ${clock(a.t)}`))}.` : ', with nothing that needed an alert.');
   }
 

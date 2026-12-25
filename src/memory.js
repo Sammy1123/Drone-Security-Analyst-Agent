@@ -55,7 +55,7 @@ export class Memory {
     if (this.mode === 'frame' && gap > 6) return Infinity;
     const vehicle = VEHICLES.has(e.cls);
     const d = dist(e.pos, det.pos);
-    const reach = 10 + (SPEED[e.cls] ?? 14) * Math.min(gap, 60);
+    const reach = 10 + (this.site.speeds?.[e.cls] ?? SPEED[e.cls] ?? 14) * Math.min(gap, 60);
     const differs = (k) => Boolean(e[k] && det[k] && e[k] !== det[k]);
     const conflict = differs('colour') || differs('make') || differs('clothing');
     if (this.mode !== 'frame' && !e.confirmed && gap > 15 && d > 30) return Infinity; // one glimpse does not anchor an identity
