@@ -353,4 +353,5 @@ tabs.forEach((b, i) => {
 });
 
 startDay();
+for (const part of document.querySelectorAll('[inert]')) part.inert = false; // controls work only once their handlers exist
 requestAnimationFrame(loop);

@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <h1>Drone Security Analyst</h1>
-  <nav role="tablist" aria-label="Views">
+  <nav inert role="tablist" aria-label="Views">
     <button role="tab" data-tab="live" aria-selected="true">Patrol</button>
     <button role="tab" data-tab="search" aria-selected="false">Frame index</button>
     <button role="tab" data-tab="bench" aria-selected="false">Test bench</button>
@@ -23,9 +23,9 @@
   </nav>
 </header>
 
-<main>
+<main inert>
 <section id="live" class="tab">
-  <p class="summary" id="summary" aria-live="polite">Starting the first sortie.</p>
+  <p class="summary" id="summary" aria-live="polite">Loading the agent.</p>
   <div class="live">
     <div class="col">
       <div class="panel map-panel">
