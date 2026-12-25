@@ -116,11 +116,6 @@ export function drawMap(canvas, { site, snap, trail }) {
   ctx.lineWidth = 4;
   ctx.stroke();
 
-  for (const e of snap.entities) {
-    icon(ctx, e.cls, X(e.x), Y(e.y), e.severity ? SEV_COLOUR[e.severity] : '#33566a');
-    tag(ctx, e.age > 60 ? `${e.label}, ${Math.round(e.age / 60)} min ago` : e.label, X(e.x), Y(e.y) + (e.y < 12 ? -26 : 28), e.severity ? SEV_COLOUR[e.severity] : undefined);
-  }
-
   ctx.save();
   ctx.translate(X(tel.x), Y(tel.y));
   ctx.rotate((tel.heading * Math.PI) / 180);
@@ -134,6 +129,11 @@ export function drawMap(canvas, { site, snap, trail }) {
   ctx.fillStyle = '#0b5570';
   ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7, 6); ctx.lineTo(-7, 6); ctx.fill();
   ctx.restore();
+
+  for (const e of snap.entities) {
+    icon(ctx, e.cls, X(e.x), Y(e.y), e.severity ? SEV_COLOUR[e.severity] : '#33566a');
+    tag(ctx, e.age > 60 ? `${e.label}, ${Math.round(e.age / 60)} min ago` : e.label, X(e.x), Y(e.y) + (e.y < 12 ? -26 : 28), e.severity ? SEV_COLOUR[e.severity] : undefined);
+  }
 }
 
 const small = document.createElement('canvas');
