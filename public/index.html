@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone Security Analyst Agent</title>
+<meta name="description" content="An agent that watches a property through a docked drone, and knows where it was not looking.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5570'/%3E%3Cpath d='M8 9l8 5 8-5M8 23l8-5 8 5' stroke='white' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='3' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Drone Security Analyst</h1>
+  <nav role="tablist" aria-label="Views">
+    <button role="tab" data-tab="live" aria-selected="true">Patrol</button>
+    <button role="tab" data-tab="search" aria-selected="false">Frame index</button>
+    <button role="tab" data-tab="bench" aria-selected="false">Test bench</button>
+    <button role="tab" data-tab="video" aria-selected="false">Real video</button>
+    <button role="tab" data-tab="results" aria-selected="false">Does it work?</button>
+  </nav>
+</header>
+
+<main>
+<section id="live" class="tab">
+  <p class="summary" id="summary" aria-live="polite">Starting the first sortie.</p>
+  <div class="live">
+    <div class="col">
+      <div class="panel map-panel">
+        <div class="map-head">
+          <strong id="clock">07:30:00</strong>
+          <span id="telemetry"></span>
+        </div>
+        <canvas id="map" width="1200" height="800" role="img" aria-label="Site plan with drone position, camera footprint and tracked objects"></canvas>
+        <div class="key">
+          <span><i class="k-seen"></i>Seen just now</span>
+          <span><i class="k-stale"></i>Fading: getting stale</span>
+          <span><i class="k-blind"></i>Hatched: not seen for 5 min or more</span>
+        </div>
+        <canvas id="timeline" height="64" tabindex="0" role="slider" aria-label="Timeline of the day. Click or use arrow keys to inspect a frame." aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+        <div class="controls">
+          <button id="play" class="primary">Pause</button>
+          <label>Speed <select id="speed"><option value="4">Slow</option><option value="14" selected>Normal</option><option value="60">Fast</option></select></label>
+          <button id="finish">Finish day</button>
+          <button id="restart">Restart</button>
+          <label>Patrol <select id="patrol"><option value="agent">Agent decides</option><option value="fixed">Fixed route</option></select></label>
+        </div>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h2>Camera frame <span id="frameNo"></span></h2>
+          <canvas id="camera" width="640" height="360" role="img" aria-label="Simulated camera frame with detections"></canvas>
+          <p id="caption" class="caption"></p>
+          <p id="target" class="target"></p>
+        </div>
+        <div class="panel">
+          <h2>Log</h2>
+          <ol id="log" class="log"></ol>
+        </div>
+      </div>
+    </div>
+    <div class="col side">
+      <div class="panel">
+        <h2>Alerts <span id="alertCount"></span></h2>
+        <div id="alerts" class="alerts"></div>
+      </div>
+      <div class="panel ask">
+        <h2>Ask about the footage</h2>
+        <div id="chat" class="chat" aria-live="polite"></div>
+        <div class="chips" id="chips"></div>
+        <form id="askForm">
+          <input id="question" aria-label="Question" placeholder="Was anyone at the garage at 14:00?" autocomplete="off">
+          <button class="primary">Ask</button>
+        </form>
+        <label class="small"><input type="checkbox" id="useModel" checked> Use the language model when available</label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="search" class="tab" hidden>
+  <div class="intro"><h2>Every frame, searchable</h2><p>Frames, detections, alerts and camera coverage are stored in SQLite as they arrive.</p></div>
+  <form id="filters" class="panel filters">
+    <label>Object <select name="cls"></select></label>
+    <label>Place <select name="zone"></select></label>
+    <label>From <input type="time" name="from"></label>
+    <label>To <input type="time" name="to"></label>
+    <label>Caption contains <input name="text" placeholder="hoodie"></label>
+    <button type="reset">Clear</button>
+    <button type="button" id="download">Download database</button>
+  </form>
+  <p id="resultCount"></p>
+  <div class="panel table-wrap"><table><thead><tr><th>Frame</th><th>Time</th><th>Caption</th><th>Seen at</th><th>Drone</th></tr></thead><tbody id="results-body"></tbody></table></div>
+</section>
+
+<section id="bench" class="tab" hidden>
+  <div class="intro"><h2>Give the agent your own scenario</h2><p>Write one frame per line: a time, a place, then what the camera sees. The agent starts with an empty memory each run.</p></div>
+  <div class="bench">
+    <div class="panel">
+      <div class="chips" id="presets"></div>
+      <textarea id="script" rows="14" spellcheck="false" aria-label="Scenario"></textarea>
+      <button class="primary" id="runScript">Run scenario</button>
+      <div id="benchErrors" class="errors" role="alert"></div>
+    </div>
+    <div class="panel"><h2>What the agent did</h2><div id="benchOut"></div></div>
+    <div class="panel">
+      <h2>Alert rules</h2>
+      <div class="params">
+        <label>Loitering after <input type="number" id="p-loiter" min="10" max="3600" value="120"> s</label>
+        <label>Night from <input type="number" id="p-ns" min="0" max="23" value="22"> to <input type="number" id="p-ne" min="0" max="23" value="5"> h</label>
+      </div>
+      <div id="rules"></div>
+      <p class="small">Changes apply to the next scenario and to the next restart of the patrol.</p>
+    </div>
+  </div>
+</section>
+
+<section id="video" class="tab" hidden>
+  <div class="intro"><h2>Run it on real footage</h2><p>One frame per second goes through a vision model, and its description goes to the same agent. With the browser detector, the video never leaves your computer.</p></div>
+  <div class="bench two">
+    <div class="panel">
+      <div class="row">
+        <label>Vision model <select id="engine"><option value="browser">COCO-SSD, in this browser</option><option value="model">Claude vision, on the server</option></select></label>
+        <button id="sampleVideo" class="primary">Use sample clip</button>
+        <label class="file">Choose a video<input type="file" id="videoFile" accept="video/*"></label>
+        <button id="stopVideo" hidden>Stop</button>
+      </div>
+      <p id="videoStatus" class="small" role="status">The sample is Intel's public person, bicycle and car clip. The detector downloads on first use.</p>
+      <canvas id="videoCanvas" width="1280" height="720" hidden></canvas>
+      <div id="strip" class="strip"></div>
+    </div>
+    <div class="panel"><h2>What the agent made of it</h2><div id="videoOut"><p class="small">Results appear here as frames are processed.</p></div></div>
+  </div>
+</section>
+
+<section id="results" class="tab" hidden>
+  <div class="intro"><h2>Does remembering where it looked help?</h2><p id="resultsIntro"></p></div>
+  <div class="panel" id="chart"></div>
+  <div class="panel table-wrap" id="incidentTable"></div>
+  <div class="panel table-wrap" id="noiseTable"></div>
+</section>
+</main>
+<script src="vendor/sql-wasm.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
