@@ -74,7 +74,7 @@
           <input id="question" aria-label="Question" placeholder="Was anyone at the garage at 14:00?" autocomplete="off">
           <button class="primary">Ask</button>
         </form>
-        <label class="small"><input type="checkbox" id="useModel" checked> Use the language model when available</label>
+        <label class="small" data-model hidden><input type="checkbox" id="useModel" checked> Use the language model when available</label>
       </div>
     </div>
   </div>
@@ -118,11 +118,11 @@
 </section>
 
 <section id="video" class="tab" hidden>
-  <div class="intro"><h2>Run it on real footage</h2><p>One frame per second goes through a vision model, and its description goes to the same agent. With the browser detector, the video never leaves your computer.</p></div>
+  <div class="intro"><h2>Run it on real footage</h2><p>One frame per second goes through an object detector in your browser, and its description goes to the same agent. The video never leaves your computer.</p></div>
   <div class="bench two">
     <div class="panel">
       <div class="row">
-        <label>Vision model <select id="engine"><option value="browser">COCO-SSD, in this browser</option><option value="model">Claude vision, on the server</option></select></label>
+        <label>Detector <select id="engine"><option value="browser">COCO-SSD, in this browser</option><option value="model" data-model hidden disabled>Claude vision, on the server</option></select></label>
         <button id="sampleVideo" class="primary">Use sample clip</button>
         <label class="file">Choose a video<input type="file" id="videoFile" accept="video/*"></label>
         <button id="stopVideo" hidden>Stop</button>

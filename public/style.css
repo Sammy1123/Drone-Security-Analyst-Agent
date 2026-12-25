@@ -72,6 +72,7 @@ canvas { display: block; width: 100%; }
 .chat div { padding: 8px 11px; border-radius: 6px; white-space: pre-wrap; font-size: 15px; }
 .chat .q { background: var(--accent); color: #fff; justify-self: end; max-width: 90%; }
 .chat .a { background: #f0f4f6; }
+.chat .a button { display: block; margin-top: 7px; min-height: 30px; padding: 2px 10px; font-size: 14px; }
 .chat .a small { display: block; color: var(--muted); margin-top: 5px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .chips button { min-height: 30px; padding: 3px 10px; font-size: 14px; background: var(--accent-soft); border-color: transparent; }

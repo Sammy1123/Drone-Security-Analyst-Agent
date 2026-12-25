@@ -10,6 +10,10 @@ import { askModel, summariseWithModel } from './src/llm.js';
 import { drawMap, drawCamera, drawTimeline, DAY } from './draw.js';
 import { analyseVideo, SAMPLE } from './video.js';
 
+// The model needs a server key and has no budget in this deployment, so it is off.
+// The built-in planner and the browser detector do all the work.
+const MODEL_ENABLED = false;
+
 const $ = (id) => document.getElementById(id);
 const SQL = await initSqlJs({ locateFile: (f) => `vendor/${f}` });
 
@@ -115,6 +119,7 @@ function render() {
 
 async function finished() {
   render();
+  if (!MODEL_ENABLED) return;
   const current = day;
   const facts = `${day.analyst.summary()}\nAlerts:\n${day.agent.alerts.map((a) => `${a.text} ${a.reason}`).join('\n')}`;
   try {
@@ -165,8 +170,8 @@ async function ask(question) {
   chat.scrollTop = chat.scrollHeight;
   const { analyst, history } = day;
   const local = analyst.ask(question); // also supplies the evidence frames
-  let text = local.text, note = 'Answered by the built-in query planner.';
-  if ($('useModel').checked && !modelDown) {
+  let text = local.text, note = '';
+  if (MODEL_ENABLED && $('useModel').checked && !modelDown) {
     try {
       const r = await askModel(question, history, analyst);
       text = r.text;
@@ -177,7 +182,7 @@ async function ask(question) {
     }
   }
   history.push({ role: 'user', content: question }, { role: 'assistant', content: text });
-  answer.replaceChildren(text, el('small', { textContent: note }));
+  answer.replaceChildren(...[text, note && el('small', { textContent: note })].filter(Boolean));
   if (local.frames.length) answer.append(el('button', { textContent: 'Show evidence frame', onclick: () => inspect(local.frames[0]) }));
   chat.scrollTop = chat.scrollHeight;
 }
@@ -352,6 +357,7 @@ tabs.forEach((b, i) => {
   };
 });
 
+for (const part of document.querySelectorAll('[data-model]')) part.hidden = part.disabled = !MODEL_ENABLED;
 startDay();
 for (const part of document.querySelectorAll('[inert]')) part.inert = false; // controls work only once their handlers exist
 requestAnimationFrame(loop);
