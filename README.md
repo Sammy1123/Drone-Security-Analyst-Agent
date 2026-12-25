@@ -4,6 +4,8 @@ An agent that watches a property through a docked drone. It logs what it sees, r
 
 ![Patrol view during a forced entry](docs/img/patrol.jpg)
 
+**Live demo:** https://drone-security-analyst-agent-two.vercel.app
+
 ## Run it
 
 Needs Node 22 or later.
@@ -11,7 +13,7 @@ Needs Node 22 or later.
 ```
 npm install
 npm run dev     # http://localhost:4173
-npm test        # 33 tests
+npm test        # 34 tests
 npm run eval    # ablation over 100 simulated days, about 30 s
 ```
 

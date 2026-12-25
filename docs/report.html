@@ -16,7 +16,8 @@ svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font
 <h1>Drone Security Analyst Agent</h1>
 <p class="by">Report for the FlytBase Agentic AI Engineer assignment</p>
 <p class="lead">A docked drone is blind to most of a site most of the time. I built an agent that remembers where it was <em>not</em> looking, and uses that to count, alert, answer and decide where to fly. On 100 simulated days it had never seen, it caught 99% of staged incidents with no false alerts. The same agent with ordinary frame-by-frame logic caught 49%.</p>
-<div class="todo"><b>Add before submitting:</b> your name, the deployed link and the video link.</div>
+<p><strong>Live prototype:</strong> <a href="https://drone-security-analyst-agent-two.vercel.app">drone-security-analyst-agent-two.vercel.app</a></p>
+<div class="todo"><b>Add before submitting:</b> your name and the video link.</div>
 
 <h2>The problem behind the problem</h2>
 <p>The brief's own example, "a blue Ford F150 entered twice today", is harder than it looks. The simulated drone flies six ten-minute sorties a day, and even in the air it sees less than a tenth of the site at once. The truck leaves and comes back while nobody is watching. A system that treats "not in this frame" as "gone" counted that truck 13 times. One that never assumes it left would count it once.</p>
@@ -108,7 +109,7 @@ svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font
 <p>Assumptions: flat ground, a known site plan, one drone, staff wear hi-vis, and nobody is expected between 22:00 and 05:00.</p>
 
 <h2>Testing</h2>
-<p>33 automated tests cover perception, projection, the alert rules, the index, questions and three full days. They include both examples from the brief: the truck is logged correctly, and the alert is raised at midnight. Emergency cases include fire, a collapsed worker, bolt cutters and climbing. There are also tests that <em>nothing</em> is raised for hi-vis staff, short visits or a single glimpse. The Test bench tab lets you write your own scenario and change the rules.</p>
+<p>34 automated tests cover perception, projection, the alert rules, the index, questions and three full days. They include both examples from the brief: the truck is logged correctly, and the alert is raised at midnight. Emergency cases include fire, a collapsed worker, bolt cutters and climbing. There are also tests that <em>nothing</em> is raised for hi-vis staff, short visits or a single glimpse. The Test bench tab lets you write your own scenario and change the rules.</p>
 
 <h2>Scaling</h2>
 <ul>
