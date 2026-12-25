@@ -56,7 +56,7 @@ function clothing(text) {
   return m?.[1] ?? null;
 }
 
-const normaliseMake = (m) => m && (/150/.test(m) ? 'Ford F150' : m[0].toUpperCase() + m.slice(1));
+const normaliseMake = (m) => (m ? (/150/.test(m) ? 'Ford F150' : m[0].toUpperCase() + m.slice(1)) : null);
 
 export function zoneFromText(site, text) {
   const s = text.toLowerCase();
@@ -80,7 +80,7 @@ export function perceive(caption, site) {
     const colour = isVehicle ? COLOUR.exec(raw)?.[1].replace('gray', 'grey') ?? null : null;
     const make = isVehicle ? normaliseMake(MAKE.exec(raw)?.[1]) : null;
     const wear = noun.cls === 'person' ? clothing(raw) : null;
-    const count = COUNTS[/\b(two|three|four|five|several|[2-5])\b(?= (?:\w+ ){0,2}\w+)/.exec(raw.slice(0, noun.index))?.[1]] ?? 1;
+    const count = COUNTS[/\b(two|three|four|five|several|[2-5])(?: [\w-]+){0,2} *$/.exec(raw.slice(0, noun.index))?.[1]] ?? 1;
     const behaviour = BEHAVIOUR.find(([, re]) => re.test(raw) && noun.cls === 'person')?.[0] ?? null;
     const action = raw.slice(noun.end).replace(/\[.*?\]/, '').replace(/^(?: (?:pickup|truck|van|car))+\b/, '').replace(/^ (?:in|wearing) (?:an? )?(?:hi-vis vest|\w+ (?:hoodie|jacket|coat|shirt))/, '').trim();
     for (let i = 0; i < count; i++) {

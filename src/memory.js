@@ -7,7 +7,8 @@ import { zoneAt } from './world.js';
 import { VEHICLES, labelOf } from './perceive.js';
 
 const CELL = 10;
-const CLEAR_AFTER = 3; // consecutive looks at an empty spot before we believe it (0.08^3 = 0.05% by chance)
+const CLEAR_AFTER = 4; // consecutive looks at an empty spot before we believe it (0.08^4 = 0.004% by chance)
+const RECLAIM = 90; // s; reappearing in the same spot this soon means the detector blinked, not that it left
 const SAME_VISIT = 600; // s; a shorter absence is movement on site, not a new visit
 const SPEED = { person: 1.8, smoke: 0.2, animal: 5, bicycle: 7 };
 
@@ -57,16 +58,18 @@ export class Memory {
     const reach = 10 + (SPEED[e.cls] ?? 14) * Math.min(gap, 60);
     const differs = (k) => Boolean(e[k] && det[k] && e[k] !== det[k]);
     const conflict = differs('colour') || differs('make') || differs('clothing');
+    if (this.mode !== 'frame' && !e.confirmed && gap > 15 && d > 30) return Infinity; // one glimpse does not anchor an identity
     const exact = !conflict && e.colour === det.colour && e.make === det.make && e.clothing === det.clothing;
     if (conflict) {
-      // Probably a misread attribute, but only believable for the same object a moment later.
+      // Probably a misread attribute. Being in the same spot beats a perfect match far away, but it is
+      // believable for a moment.
       const plausible = vehicle ? gap <= 120 && (d < 8 || (e.make && e.make === det.make && d <= reach)) : gap <= 10 && d < 5;
-      return plausible ? 1.5 + d / 10 : Infinity;
+      return plausible ? 0.6 + d / 20 : Infinity;
     }
     // A vague sighting ("person") may continue a specific track only briefly.
-    if (d <= reach && gap <= (exact ? 600 : 30)) return d / reach + (exact ? 0 : 0.5);
+    if (d <= reach && gap <= (exact ? 600 : 30)) return 0.5 * (d / reach) + Math.min(d / 80, 0.7) + (exact ? 0 : 0.3);
     // Long-gap re-identification needs something distinctive. Clothing is not enough for people.
-    if (vehicle && exact && det.colour) return 1 + Math.min(gap / 86400, 0.4);
+    if (vehicle && exact && det.colour) return 1.3 + Math.min(gap / 86400, 0.4);
     return Infinity;
   }
 
@@ -128,6 +131,7 @@ export class Memory {
 
   update(e, det, t) {
     const gap = t - e.lastSeen;
+    if (e.clearedAt && gap <= RECLAIM && dist(e.pos, det.pos) < 10) e.clearedAt = null;
     const inbound = /\bdriving in|enter/.test(det.action);
     const newVisit = this.mode === 'coverage'
       ? e.exited || (e.clearedAt && gap > SAME_VISIT) || (inbound && gap > 120)
@@ -166,7 +170,7 @@ export class Memory {
   // If the vote settles on a vehicle we already know, the "new" one was a misread first glance.
   mergeTarget(e) {
     if (this.mode === 'frame' || e.sightings < 3 || !VEHICLES.has(e.cls) || !e.colour) return null;
-    return this.entities.find((o) => o !== e && o.cls === e.cls && o.label === e.label && o.lastSeen < e.firstSeen);
+    return this.entities.find((o) => o !== e && o.cls === e.cls && o.label === e.label && o.confirmed && o.lastSeen < e.firstSeen);
   }
 
   merge(into, e) {

@@ -69,6 +69,7 @@ export function groundTruth(seed = 1) {
       { id: 'recon', rules: ['repeat_visitor'], from: act.recon.segments[2][0][0], to: act.recon.segments[2][1][0] },
       { id: 'night_presence', rules: ['after_hours_person', 'loitering'], from: n, to: n + 520 },
       { id: 'loitering', rules: ['loitering'], from: n + 120, to: n + 520 },
+      { id: 'forced_entry', rules: ['intrusion'], from: n + 260, to: n + 275 },
       { id: 'restricted_night', rules: ['restricted_zone'], from: n + 325, to: n + 520 },
     ],
     f150Visits: 2,
