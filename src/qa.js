@@ -76,6 +76,7 @@ export class Analyst {
     if (/blind|not watch|coverage|unseen|gap/.test(q)) return this.blindSpots();
     if (zone && range && /\b(was|were|anyone|anything|anybody|is|empty|there)\b/.test(q)) return this.presence(zone, parseTimes(q)[0] ?? range[0], asked ? hit : null, asked);
     if (/alert|warning|incident|suspicious|threat/.test(q)) return this.alerts(range, hit, asked);
+    if (/\b(?:never|without|not|didn't)\b.*\b(?:enter\w*|came|come|coming|going|went)\b/.test(q)) return this.gateOnly();
     if (asked && !hit.length) return { text: 'Nothing matching that was confirmed in the footage so far.', frames: [] };
     if (asked && /how (?:many|often)|enter|came|visit|return|twice|times/.test(q)) return this.visits(hit, range);
     if (asked && /\b(leave|left|gone|go|where)\b/.test(q)) return this.whereabouts(hit);
@@ -108,6 +109,12 @@ export class Analyst {
       return `${cap(e.label)} was here ${vs.length === 1 ? 'once' : vs.length === 2 ? 'twice' : `${vs.length} times`}: ${list(vs.map((v) => `${clock(v.start)} (last seen ${clock(v.end)}, ${list(v.zones.map(this.zone))})`))}.${unsure}`;
     });
     return { text: lines.join('\n'), frames: this.framesOf(es) };
+  }
+
+  // Vehicles that stopped at the gate and were never seen further in.
+  gateOnly() {
+    const es = this.entities().filter((e) => VEHICLES.has(e.cls) && e.visits.every((v) => v.zones.every((z) => z === 'main_gate')));
+    return es.length ? this.visits(es) : { text: 'No confirmed vehicle has only been seen at the gate so far.', frames: [] };
   }
 
   whereabouts(es) {

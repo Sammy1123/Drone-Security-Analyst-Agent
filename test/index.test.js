@@ -37,6 +37,10 @@ test('follow-up questions keep the subject', () => {
   assert.match(ask('When did it leave?'), /^Blue Ford F150 was last seen at garage/);
 });
 
+test('finds vehicles that stopped at the gate and never came in', () => {
+  assert.match(ask('Which vehicles stopped at the gate but never came in?'), /^Grey van was here 3 times/);
+});
+
 test('unobserved is reported as unknown, observed empty as empty', () => {
   assert.match(ask('Was anyone at the garage at 14:00?'), /^I can't confirm that/);
   assert.match(ask('Was anyone at the main gate at midnight?'), /person in dark hoodie/);
