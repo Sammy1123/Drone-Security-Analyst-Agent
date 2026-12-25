@@ -17,7 +17,7 @@ npm test        # 34 tests
 npm run eval    # ablation over 100 simulated days, about 30 s
 ```
 
-The language model is optional. Set `AI_GATEWAY_API_KEY` to use it locally. Without it, a built-in planner answers questions.
+Questions and summaries are handled by a built-in planner, with no external service. An optional language-model layer (`src/llm.js`, `api/agent.js`) is included but switched off, and has only been tested against a stub. To try it, set `MODEL_ENABLED` to `true` in `public/app.js` and provide `AI_GATEWAY_API_KEY`.
 
 ## Deploy
 

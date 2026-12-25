@@ -45,7 +45,7 @@ svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font
 <text x="510" y="84">Judge</text><text class="s" x="510" y="102">rules + context</text>
 <text x="658" y="84">Recommend</text><text class="s" x="658" y="102">alert + action</text>
 <text x="358" y="204">Index</text><text class="s" x="358" y="222">SQLite, per frame</text>
-<text x="510" y="204">Answer</text><text class="s" x="510" y="222">planner or model</text>
+<text x="510" y="204">Answer</text><text class="s" x="510" y="222">built-in planner</text>
 <text class="s" x="206" y="166">telemetry: position, altitude,</text><text class="s" x="206" y="181">heading, gimbal</text>
 <text class="s" x="207" y="18">steer: the riskiest place not seen lately, or the live suspect</text></g>
 <g stroke="#0b5570" stroke-width="1.6" fill="none" marker-end="url(#a)">
@@ -63,8 +63,9 @@ svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font
 <li>Colour, make and clothing are decided by majority vote, so one misread frame does not create a second truck.</li>
 <li>Vehicles are re-identified by appearance at any gap. People are only tracked within a sortie, because clothing is not an identity.</li>
 </ul>
-<h3>Rules decide, the model explains</h3>
-<p>Alerts come from eleven explicit rules. They run instantly, cost nothing, work offline and can always be explained. The language model answers free-form questions by querying the index with two tools: a read-only SQL query, and a check for whether the drone was looking. It never decides whether an alarm sounds.</p>
+<h3>Alerts and answers are rule-based</h3>
+<p>Alerts come from eleven explicit rules. They run instantly, cost nothing, work offline and can always be explained. Questions go through a small planner that finds the object, place and time in the sentence, looks them up in the index, and remembers the subject so that "When did it leave?" works. The one-sentence summary is built from the same records.</p>
+<p><strong>No language model runs in the live prototype.</strong> The benefit is that every answer traces back to stored frames and nothing can be invented. The cost is that the planner only understands the kinds of question I planned for, and the summary follows a fixed pattern. I also built an optional layer in which a model would query the index through two tools. It has only been tested against a stand-in, so it is switched off and I make no claims about its quality.</p>
 <h3>The agent flies the drone</h3>
 <p>The next waypoint is the place with the highest risk multiplied by time unseen, less travel time. A live suspect overrides it.</p>
 
@@ -105,7 +106,8 @@ svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font
 <tr><td>SQLite (sql.js)</td><td>A real, queryable index with full-text search and no server. The same file can be downloaded from the dashboard.</td></tr>
 <tr><td>JavaScript throughout</td><td>Tests, evaluation and the live dashboard run identical agent code.</td></tr>
 <tr><td>No agent framework</td><td>The loop is short. Writing it directly keeps every decision visible and testable.</td></tr>
-<tr><td>Claude Haiku 5.5</td><td>It only has to write SQL and phrase results. A built-in planner takes over if it is unavailable.</td></tr></tbody></table>
+<tr><td>COCO-SSD in the browser</td><td>Fast enough to try live, free to run, and the video stays on the viewer's computer.</td></tr>
+<tr><td>Built-in planner, not a language model</td><td>Predictable, traceable, instant and free. It gives up open-ended phrasing.</td></tr></tbody></table>
 <p>Assumptions: flat ground, a known site plan, one drone, staff wear hi-vis, and nobody is expected between 22:00 and 05:00.</p>
 
 <h2>Testing</h2>
@@ -115,7 +117,7 @@ svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font
 <ul>
 <li><strong>Compute:</strong> the agent and index take about 1.3 ms per frame on my laptop, so vision is the cost, not reasoning.</li>
 <li><strong>Storage:</strong> one day is 726 frames and a 320 KB index. Images would go to object storage, with the index holding links.</li>
-<li><strong>Model cost:</strong> the model queries the index and never reads the whole day, so its prompt does not grow with the footage. Captioning every frame with Haiku 5.5 would cost an estimated $0.13 per drone per day.</li>
+<li><strong>Running cost:</strong> today there are no per-frame fees, because detection, memory and answers all run locally. If a cloud vision model captioned every frame, I estimate about $0.13 per drone per day at Claude Haiku 5.5 prices.</li>
 <li><strong>Many sites:</strong> run one agent per site, partition by site and day, move the index to Postgres, and put a queue between the video and the agent. Rules and memory can run at the dock, so alerts survive a lost connection.</li>
 <li><strong>Several drones:</strong> they would share one coverage map, and the steering score would split the work.</li>
 </ul>
@@ -127,6 +129,7 @@ svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font
 
 <h2>Next steps</h2>
 <ol>
+<li>Switch on the language-model layer for free-form questions and natural summaries, and score its answers against the planner's.</li>
 <li>Replace the detector with one trained on aerial data such as VisDrone, and measure it on real drone footage.</li>
 <li>Add visual embeddings so that two grey vans can be told apart.</li>
 <li>Learn what is normal for each hour and zone, and flag departures from it.</li>
