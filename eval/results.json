@@ -1,0 +1,153 @@
+{
+  "seeds": 100,
+  "noise": {
+    "miss": 0.08,
+    "colour": 0.03,
+    "phantom": 0.01,
+    "pixel": 6
+  },
+  "conditions": [
+    {
+      "id": "frame",
+      "name": "Consecutive frames only",
+      "runs": 100,
+      "recall": 0.485,
+      "falseAlertsPerDay": 0,
+      "medianDelay": 50,
+      "visitCountCorrect": 0,
+      "meanVisitCount": 13.41,
+      "byIncident": {
+        "fire": 1,
+        "recon": 0,
+        "night_presence": 1,
+        "loitering": 0,
+        "forced_entry": 0,
+        "restricted_night": 0.91
+      }
+    },
+    {
+      "id": "timeout",
+      "name": "Re-ID with 60 s timeout",
+      "runs": 100,
+      "recall": 0.6666666666666666,
+      "falseAlertsPerDay": 3,
+      "medianDelay": 48,
+      "visitCountCorrect": 0,
+      "meanVisitCount": 14.2,
+      "byIncident": {
+        "fire": 1,
+        "recon": 1,
+        "night_presence": 1,
+        "loitering": 0,
+        "forced_entry": 0,
+        "restricted_night": 1
+      }
+    },
+    {
+      "id": "coverage",
+      "name": "Coverage-aware memory",
+      "runs": 100,
+      "recall": 0.8283333333333334,
+      "falseAlertsPerDay": 0,
+      "medianDelay": 44,
+      "visitCountCorrect": 1,
+      "meanVisitCount": 2,
+      "byIncident": {
+        "fire": 1,
+        "recon": 1,
+        "night_presence": 1,
+        "loitering": 0.97,
+        "forced_entry": 0,
+        "restricted_night": 1
+      }
+    },
+    {
+      "id": "directed",
+      "name": "Coverage-aware + agent-directed patrol",
+      "runs": 100,
+      "recall": 0.9933333333333333,
+      "falseAlertsPerDay": 0,
+      "medianDelay": 17,
+      "visitCountCorrect": 1,
+      "meanVisitCount": 2,
+      "byIncident": {
+        "fire": 1,
+        "recon": 0.97,
+        "night_presence": 1,
+        "loitering": 0.99,
+        "forced_entry": 1,
+        "restricted_night": 1
+      }
+    }
+  ],
+  "noiseSweep": [
+    {
+      "miss": 0,
+      "runs": 50,
+      "recall": 0.9866666666666667,
+      "falseAlertsPerDay": 0,
+      "medianDelay": 14,
+      "visitCountCorrect": 1,
+      "meanVisitCount": 2,
+      "byIncident": {
+        "fire": 1,
+        "recon": 0.92,
+        "night_presence": 1,
+        "loitering": 1,
+        "forced_entry": 1,
+        "restricted_night": 1
+      }
+    },
+    {
+      "miss": 0.08,
+      "runs": 100,
+      "recall": 0.9933333333333333,
+      "falseAlertsPerDay": 0,
+      "medianDelay": 17,
+      "visitCountCorrect": 1,
+      "meanVisitCount": 2,
+      "byIncident": {
+        "fire": 1,
+        "recon": 0.97,
+        "night_presence": 1,
+        "loitering": 0.99,
+        "forced_entry": 1,
+        "restricted_night": 1
+      }
+    },
+    {
+      "miss": 0.2,
+      "runs": 50,
+      "recall": 0.98,
+      "falseAlertsPerDay": 0,
+      "medianDelay": 21,
+      "visitCountCorrect": 0.96,
+      "meanVisitCount": 2.04,
+      "byIncident": {
+        "fire": 1,
+        "recon": 0.96,
+        "night_presence": 1,
+        "loitering": 0.94,
+        "forced_entry": 0.98,
+        "restricted_night": 1
+      }
+    },
+    {
+      "miss": 0.35,
+      "runs": 50,
+      "recall": 0.9066666666666666,
+      "falseAlertsPerDay": 0,
+      "medianDelay": 27,
+      "visitCountCorrect": 0.98,
+      "meanVisitCount": 2.02,
+      "byIncident": {
+        "fire": 1,
+        "recon": 0.98,
+        "night_presence": 0.94,
+        "loitering": 0.78,
+        "forced_entry": 0.76,
+        "restricted_night": 0.98
+      }
+    }
+  ]
+}
