@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Drone Security Analyst Agent: report</title>
+<style>
+@page { size: A4; margin: 17mm 17mm 16mm; }
+body { font: 10.8pt/1.48 "Segoe UI", system-ui, sans-serif; color: #17252f; max-width: 176mm; margin: 0 auto; }
+h1 { font-size: 23pt; line-height: 1.15; margin: 0 0 4px; } h2 { font-size: 14.5pt; margin: 22px 0 6px; break-after: avoid; } h3 { font-size: 11.5pt; margin: 13px 0 3px; break-after: avoid; }
+p { margin: 0 0 8px; } ul, ol { margin: 0 0 8px; padding-left: 20px; } li { margin-bottom: 3px; }
+.lead { font-size: 12.5pt; margin-bottom: 12px; } .by { color: #566773; margin-bottom: 14px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 9.8pt; break-inside: avoid; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 9px 5px 0; border-bottom: 1px solid #cfd8de; vertical-align: top; } th { color: #566773; } tr.best { font-weight: 600; background: #eef5f8; }
+figure { margin: 10px 0 14px; break-inside: avoid; } figure img { width: 100%; border: 1px solid #cfd8de; } figcaption { font-size: 9.3pt; color: #566773; margin-top: 3px; }
+.quote { background: #eef3f5; padding: 8px 12px; border-radius: 5px; margin: 6px 0 10px; break-inside: avoid; }
+.todo { border: 2px dashed #a8480c; background: #fff6ee; padding: 8px 12px; margin: 8px 0; break-inside: avoid; } .todo b { color: #a8480c; }
+svg text { font: 600 13px "Segoe UI", sans-serif; fill: #17252f; } svg .s { font-weight: 400; font-size: 11.5px; fill: #566773; }
+</style></head><body>
+<h1>Drone Security Analyst Agent</h1>
+<p class="by">Report for the FlytBase Agentic AI Engineer assignment</p>
+<p class="lead">A docked drone is blind to most of a site most of the time. I built an agent that remembers where it was <em>not</em> looking, and uses that to count, alert, answer and decide where to fly. On 100 simulated days it had never seen, it caught 99% of staged incidents with no false alerts. The same agent with ordinary frame-by-frame logic caught 49%.</p>
+<div class="todo"><b>Add before submitting:</b> your name, the deployed link and the video link.</div>
+
+<h2>The problem behind the problem</h2>
+<p>The brief's own example, "a blue Ford F150 entered twice today", is harder than it looks. The simulated drone flies six ten-minute sorties a day, and even in the air it sees less than a tenth of the site at once. The truck leaves and comes back while nobody is watching. A system that treats "not in this frame" as "gone" counted that truck 13 times. One that never assumes it left would count it once.</p>
+<p>So the central rule of this design is that <strong>missing from a frame only means absent if the camera was pointed at the spot</strong>.</p>
+
+<h2>Feature spec</h2>
+<p><strong>Value to the owner:</strong> nobody has to watch the footage, urgent things reach a person within seconds, and the owner knows which hours and places went unwatched.</p>
+<ol>
+<li><strong>Alert on what matters, once.</strong> Emergencies on the first frame. Loitering and repeat visits even when the drone looks away in between.</li>
+<li><strong>Remember the day.</strong> Recognise vehicles across sorties and answer questions by time, object or place.</li>
+<li><strong>Never report "unseen" as "empty".</strong></li>
+</ol>
+
+<h2>Design</h2>
+<figure>
+<svg viewBox="0 0 720 262" role="img" aria-label="Pipeline: telemetry and video are located, remembered, judged, indexed; the memory also steers the drone">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#0b5570"/></marker></defs>
+<g fill="#eef5f8" stroke="#0b5570" stroke-width="1.5">
+<rect x="4" y="60" width="112" height="56" rx="6"/><rect x="150" y="60" width="112" height="56" rx="6"/><rect x="296" y="60" width="124" height="56" rx="6"/><rect x="454" y="60" width="112" height="56" rx="6"/><rect x="600" y="60" width="116" height="56" rx="6"/>
+<rect x="296" y="180" width="124" height="56" rx="6"/><rect x="454" y="180" width="112" height="56" rx="6"/></g>
+<g text-anchor="middle">
+<text x="60" y="84">Perceive</text><text class="s" x="60" y="102">frame to objects</text>
+<text x="206" y="84">Locate</text><text class="s" x="206" y="102">pixel to ground</text>
+<text x="358" y="84">Remember</text><text class="s" x="358" y="102">who, where, unseen</text>
+<text x="510" y="84">Judge</text><text class="s" x="510" y="102">rules + context</text>
+<text x="658" y="84">Recommend</text><text class="s" x="658" y="102">alert + action</text>
+<text x="358" y="204">Index</text><text class="s" x="358" y="222">SQLite, per frame</text>
+<text x="510" y="204">Answer</text><text class="s" x="510" y="222">planner or model</text>
+<text class="s" x="206" y="166">telemetry: position, altitude,</text><text class="s" x="206" y="181">heading, gimbal</text>
+<text class="s" x="207" y="18">steer: the riskiest place not seen lately, or the live suspect</text></g>
+<g stroke="#0b5570" stroke-width="1.6" fill="none" marker-end="url(#a)">
+<path d="M116 88H148"/><path d="M262 88H294"/><path d="M420 88H452"/><path d="M566 88H598"/><path d="M358 116V178"/><path d="M420 208H452"/><path d="M206 152V118"/><path d="M358 60V28H60V58" stroke-dasharray="5 4"/></g>
+</svg>
+<figcaption>The agent loop. The dashed line closes it: what the agent has not seen decides where the drone goes next.</figcaption>
+</figure>
+<h3>Telemetry and video are fused, not logged side by side</h3>
+<p>Each detection is a pixel. The agent projects it to the ground using the drone's position, altitude, heading and gimbal pitch, and gets the zone from the result. The caption never says "at the garage" in the patrol simulation. The agent works that out.</p>
+<h3>Memory with negative evidence</h3>
+<ul>
+<li>Each 10 m cell of the site stores when it was last in view.</li>
+<li>If the camera looks straight at an object's last position four times and finds nothing, the object is marked as gone, somewhere between two known times.</li>
+<li>If nobody looked, the visit continues and is marked as assumed.</li>
+<li>Colour, make and clothing are decided by majority vote, so one misread frame does not create a second truck.</li>
+<li>Vehicles are re-identified by appearance at any gap. People are only tracked within a sortie, because clothing is not an identity.</li>
+</ul>
+<h3>Rules decide, the model explains</h3>
+<p>Alerts come from eleven explicit rules. They run instantly, cost nothing, work offline and can always be explained. The language model answers free-form questions by querying the index with two tools: a read-only SQL query, and a check for whether the drone was looking. It never decides whether an alarm sounds.</p>
+<h3>The agent flies the drone</h3>
+<p>The next waypoint is the place with the highest risk multiplied by time unseen, less travel time. A live suspect overrides it.</p>
+
+<h2>Results</h2>
+<p>I generated 100 days with shifted timings, 8% missed detections, 3% wrong colours and occasional phantom people. Each version saw the same days. Only the memory or the patrol changed.</p>
+<table><thead><tr><th>Version</th><th>Incidents caught</th><th>False alerts per day</th><th>F150 visits counted (truth: 2)</th><th>Median delay</th></tr></thead><tbody>
+<tr><td>Consecutive frames only</td><td>49%</td><td>0.00</td><td>13.4</td><td>50 s</td></tr>
+<tr><td>Appearance matching, 60 s timeout</td><td>67%</td><td>3.00</td><td>14.2</td><td>48 s</td></tr>
+<tr><td>Coverage-aware memory</td><td>83%</td><td>0.00</td><td>2.0</td><td>44 s</td></tr>
+<tr class="best"><td>Coverage-aware, agent steers</td><td>99%</td><td>0.00</td><td>2.0</td><td>17 s</td></tr></tbody></table>
+<ul>
+<li><strong>Loitering went from 0% to 97%</strong> with memory alone. A patrolling drone never sees two uninterrupted minutes of anyone.</li>
+<li><strong>Forced entry went from 0% to 100%</strong> only when the agent steered. The climb lasts 15 seconds and the fixed route was always elsewhere.</li>
+<li><strong>It degrades gently.</strong> With 35% of objects missed in each frame, it still caught 91%.</li>
+</ul>
+<p><strong>What this does not show.</strong> I wrote both the simulator and the agent, and all days share one storyline with varied timing. The numbers compare versions fairly. They do not predict accuracy on a real site. The baselines are simple on purpose and are not tuned trackers.</p>
+<figure><img src="img/patrol.jpg" alt="Dashboard during the forced entry"><figcaption>Frame 681, 00:01:15. Hatched areas have not been seen for five minutes or more. The alert links the intruder to a van flagged earlier that evening.</figcaption></figure>
+<h3>Examples of output</h3>
+<div class="quote"><strong>Log:</strong> Blue Ford F150 returned, visit 2 today: main gate, 11:59 (driving in through the gate).</div>
+<div class="quote"><strong>Alert:</strong> Person loitering at main gate, 23:59. Person in dark hoodie has stayed at main gate for 2 min (since 23:57, 15 sightings). No look at the spot in between found it empty. Context: a grey van was flagged for possible reconnaissance at 20:31.<br><strong>Recommended:</strong> Hold the drone overhead with the spotlight on, warn by loudspeaker and alert the on-call guard.</div>
+<div class="quote"><strong>Was anyone at the garage at 14:00?</strong> I can't confirm that. The drone was not looking at garage at 14:00. Last look before, at 12:06: blue Ford F150. Next look, at 16:00: blue Ford F150. Blue Ford F150 probably stayed in between, but nobody was watching.</div>
+<h3>Real footage</h3>
+<p>The same agent runs on uploaded video. A detector in the browser describes one frame per second. On Intel's public car park clip it labelled both cars correctly and followed them. It missed some small, distant people, which is what I would expect from a general-purpose detector on an elevated view.</p>
+<figure><img src="img/video.png" alt="Real video analysed by the agent" style="max-height:120mm;object-fit:contain;object-position:left"></figure>
+
+<h2>What I tried and changed</h2>
+<table><thead><tr><th>What happened</th><th>What changed</th></tr></thead><tbody>
+<tr><td>Two phantom people 78 m apart were joined into one "confirmed" intruder.</td><td>Tighter walking speed. Vague sightings can extend a track for only 30 s.</td></tr>
+<tr><td>A white van misread once as grey was matched to the grey van across the site, which hid the reconnaissance pattern.</td><td>The same spot now beats a perfect match far away. One glimpse cannot fix an identity.</td></tr>
+<tr><td>A hovering drone missed the intruder three times in a row and decided they had left. That is a 0.05% event, but a day has hundreds of looks.</td><td>Four misses are needed, and a quick reappearance in the same spot cancels the departure.</td></tr>
+<tr><td>YOLOS-tiny took about 15 s per frame in a test browser without a GPU.</td><td>COCO-SSD on MobileNet takes about 0.2 s in the same browser.</td></tr>
+<tr><td>Intel's overhead traffic clip gave no detections: common models have not learned cars from directly above.</td><td>I used an elevated oblique clip. A real deployment needs a model trained on aerial images.</td></tr></tbody></table>
+<p>These fixes were developed on other simulated days. The results above come from 100 days kept aside.</p>
+
+<h2>Tool choices and assumptions</h2>
+<table><thead><tr><th>Choice</th><th>Why</th></tr></thead><tbody>
+<tr><td>Text captions as frames</td><td>The brief allows it, and it gives exact ground truth to measure against. Real detectors produce the same format.</td></tr>
+<tr><td>SQLite (sql.js)</td><td>A real, queryable index with full-text search and no server. The same file can be downloaded from the dashboard.</td></tr>
+<tr><td>JavaScript throughout</td><td>Tests, evaluation and the live dashboard run identical agent code.</td></tr>
+<tr><td>No agent framework</td><td>The loop is short. Writing it directly keeps every decision visible and testable.</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>It only has to write SQL and phrase results. A built-in planner takes over if it is unavailable.</td></tr></tbody></table>
+<p>Assumptions: flat ground, a known site plan, one drone, staff wear hi-vis, and nobody is expected between 22:00 and 05:00.</p>
+
+<h2>Testing</h2>
+<p>33 automated tests cover perception, projection, the alert rules, the index, questions and three full days. They include both examples from the brief: the truck is logged correctly, and the alert is raised at midnight. Emergency cases include fire, a collapsed worker, bolt cutters and climbing. There are also tests that <em>nothing</em> is raised for hi-vis staff, short visits or a single glimpse. The Test bench tab lets you write your own scenario and change the rules.</p>
+
+<h2>Scaling</h2>
+<ul>
+<li><strong>Compute:</strong> the agent and index take about 1.3 ms per frame on my laptop, so vision is the cost, not reasoning.</li>
+<li><strong>Storage:</strong> one day is 726 frames and a 320 KB index. Images would go to object storage, with the index holding links.</li>
+<li><strong>Model cost:</strong> the model queries the index and never reads the whole day, so its prompt does not grow with the footage. Captioning every frame with Haiku 5.5 would cost an estimated $0.13 per drone per day.</li>
+<li><strong>Many sites:</strong> run one agent per site, partition by site and day, move the index to Postgres, and put a queue between the video and the agent. Rules and memory can run at the dock, so alerts survive a lost connection.</li>
+<li><strong>Several drones:</strong> they would share one coverage map, and the steering score would split the work.</li>
+</ul>
+
+<h2>How I used AI</h2>
+<p>I used Claude Code throughout. It wrote the code, the tests, the evaluation and the first draft of this report from the brief. It also ran the checks that exposed the failures listed above.</p>
+<div class="todo"><b>Write this part yourself:</b> your first prompt, what you thought about before it, what you checked or changed, and what you disagreed with.</div>
+<div class="todo"><b>Write this part yourself:</b> which tools were new to you (for example SQLite full-text search, camera projection, vision models) and how you learned them.</div>
+
+<h2>Next steps</h2>
+<ol>
+<li>Replace the detector with one trained on aerial data such as VisDrone, and measure it on real drone footage.</li>
+<li>Add visual embeddings so that two grey vans can be told apart.</li>
+<li>Learn what is normal for each hour and zone, and flag departures from it.</li>
+<li>Let guards mark alerts as useful or not, and tune thresholds from that.</li>
+<li>Choose sortie times by risk. The 20:40 to 23:55 gap is the weakest point in the current schedule.</li>
+</ol>
+</body></html>
